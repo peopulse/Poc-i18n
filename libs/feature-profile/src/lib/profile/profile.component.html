@@ -1,0 +1,10 @@
+<ng-container *transloco="let t; prefix: 'profile'">
+  <h2>{{ t('TITLE') }}</h2>
+
+  <button (click)="login()">{{ t('CONNEXION_BTN') }}</button>
+  @if (userService.user(); as user) {
+    <p>{{ t('USER_LOGGED_TITLE') }}</p>
+    <p>{{ t('USER.NAME', { name: user.name }) }}</p>
+    <p>{{ t('USER.LANG', { lang: user.lang }) }}</p>
+  }
+</ng-container>

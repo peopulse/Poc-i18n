@@ -1,0 +1,9 @@
+{
+  "TITLE": "My profile",
+  "CONNEXION_BTN": "Login",
+  "USER_LOGGED_TITLE": "Logged user",
+  "USER": {
+    "NAME": "Name : {{ name }}",
+    "LANG": "Language : {{ lang }}"
+  }
+}

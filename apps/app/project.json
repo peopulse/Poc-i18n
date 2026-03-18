@@ -17,7 +17,8 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "apps/app/public"
+            "input": "apps/app/public",
+            "output": "assets"
           }
         ],
         "styles": ["apps/app/src/styles.scss"]
@@ -74,6 +75,12 @@
         "staticFilePath": "dist/apps/app/browser",
         "spa": true
       }
+    },
+    "i18n-extract": {
+      "command": "transloco-keys-manager extract --project app"
+    },
+    "i18n-find": {
+      "command": "transloco-keys-manager find --project app"
     }
   }
 }

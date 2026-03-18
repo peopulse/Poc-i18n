@@ -1,0 +1,24 @@
+<ng-container *transloco="let t">
+  <h1>{{ t('GREETING_MESSAGE') }}</h1>
+  <div>
+    <span>{{ t('CHANGE_LANG') }} : </span>
+    <select (change)="selectLang($event)">
+      <option value="fr">{{ t('FRENCH') }}</option>
+      <option value="en">{{ t('ENGLISH') }}</option>
+    </select>
+  </div>
+</ng-container>
+
+<p>{{ 'PIPE' | transloco }}</p>
+
+<ng-container *transloco="let t; prefix: 'MENU'">
+  <nav>
+    <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true }">{{ t('HOME') }}</a>
+    <a routerLink="/home/icu" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true }">{{ t('ICU') }}</a>
+    <a routerLink="/profile" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true }">{{ t('PROFILE') }}</a>
+  </nav>
+</ng-container>
+
+<router-outlet></router-outlet>
+
+

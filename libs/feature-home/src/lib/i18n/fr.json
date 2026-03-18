@@ -1,0 +1,9 @@
+{
+  "TITLE": "Accueil",
+  "CURRENT_DATE": "Date actuelle:",
+  "NUMBER": "Nombre formaté:",
+  "PERCENT": "Pourcentage formaté:",
+  "CURRENCY": "Montant monétaire formaté:",
+  "COUNT_TITLE": "Formatage de message avec ICU",
+  "COUNT": "Actuellement {count, plural, =0 {aucun élément n'est affiché} one {# élément est affiché} other {# éléments sont affichés}}"
+}

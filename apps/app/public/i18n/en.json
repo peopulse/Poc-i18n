@@ -1,0 +1,12 @@
+{
+  "GREETING_MESSAGE": "Hello and welcome to the i18n POC!",
+  "CHANGE_LANG": "You can here change the selected language",
+  "FRENCH": "French",
+  "ENGLISH": "English",
+  "PIPE": "This translation use a pipe",
+  "MENU": {
+    "HOME": "Home",
+    "ICU": "ICU",
+    "PROFILE": "Profile"
+  }
+}

@@ -1,0 +1,7 @@
+<ng-container *transloco="let t; prefix: 'home'">
+  <h2>{{ t('TITLE') }}</h2>
+  <p>{{ t('CURRENT_DATE') }} {{ currentDate | luxonDate }}</p>
+  <p>{{ t('NUMBER') }} {{ number | numberI18n }}</p>
+  <p>{{ t('PERCENT') }} {{ percent | percentI18n }}</p>
+  <p>{{ t('CURRENCY') }} {{ currency | currencyI18n }}</p>
+</ng-container>

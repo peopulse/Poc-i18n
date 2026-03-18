@@ -1,0 +1,10 @@
+<ng-container *transloco="let t; prefix: 'home'">
+  <h2>{{ t('COUNT_TITLE') }}</h2>
+  <input type="number" [formField]="form.count">
+
+  <p>{{ t('COUNT', { count: form.count().value() }) }}</p>
+</ng-container>
+
+<ng-container *transloco="let t">
+  <p>{{ t('GREETING_MESSAGE') }}</p>
+</ng-container>
