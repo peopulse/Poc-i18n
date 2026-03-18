@@ -1,101 +1,180 @@
-# I18nPoc
+# POC i18n — Transloco
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Ce POC explore l'intégration de [Transloco](https://jsverse.github.io/transloco/) (`@jsverse/transloco`) comme solution d'internationalisation dans une application Angular. Les langues supportées sont le **français** (par défaut) et l'**anglais**.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+---
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+## Configuration de base
 
-## Run tasks
+La configuration est centralisée dans `apps/app/src/app/transloco/transloco.config.ts` :
 
-To run the dev server for your app, use:
-
-```sh
-npx nx serve app
+```ts
+availableLangs: ['fr', 'en'],
+defaultLang: 'fr',
+fallbackLang: 'fr',
+missingHandler: { useFallbackTranslation: true }, // utilise la langue de fallback si une clé est manquante
+reRenderOnLangChange: true,                        // re-render automatique au changement de langue
+flatten: { aot: !isDevMode() },                    // optimisation AOT en production
 ```
 
-To create a production bundle:
+Le loader HTTP (`TranslocoHttpLoader`) charge les fichiers de traduction globaux depuis `/assets/i18n/{lang}.json`.
 
-```sh
-npx nx build app
+L'ensemble est fourni dans `app.config.ts` via `provideTransloco(translocoOptions)`.
+
+---
+
+## Deux sources de traductions
+
+### 1. Traductions globales (app-level)
+
+Fichiers situés dans `apps/app/public/i18n/{fr,en}.json`, servis comme assets statiques et chargés via HTTP au démarrage. Ils contiennent les traductions partagées à toute l'application (menu, message d'accueil, etc.).
+
+### 2. Traductions scopées (lib-level)
+
+Chaque lib nx peut embarquer ses propres fichiers de traduction dans `src/lib/i18n/{fr,en}.json`. Ces fichiers sont **chargés de façon lazy** uniquement lorsque la route concernée est visitée, via `provideTranslocoScope` dans le fichier de routes de la lib :
+
+```ts
+// libs/feature-home/src/lib/home.routes.ts
+provideTranslocoScope({
+  scope: 'home',
+  loader: {
+    fr: () => import('./i18n/fr.json'),
+    en: () => import('./i18n/en.json'),
+  },
+})
 ```
 
-To see all available targets to run for a project, run:
+Le `scope` définit le préfixe à utiliser dans les templates pour accéder aux clés de cette lib. Cette approche permet d'isoler les traductions dans chaque lib, évitant un seul fichier de traduction monolithique au niveau de l'app.
 
-```sh
-npx nx show project app
+---
+
+## Utilisation dans les templates
+
+### Directive `*transloco`
+
+La directive `*transloco` expose une fonction `t()` pour traduire les clés. L'option `prefix` évite de répéter le scope à chaque appel :
+
+```html
+<!-- Sans prefix : accès aux traductions globales -->
+<ng-container *transloco="let t">
+  <h1>{{ t('GREETING_MESSAGE') }}</h1>
+</ng-container>
+
+<!-- Avec prefix : accès aux traductions du scope 'home' -->
+<ng-container *transloco="let t; prefix: 'home'">
+  <h2>{{ t('TITLE') }}</h2>
+</ng-container>
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+### Clés imbriquées et interpolation de paramètres
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Les fichiers JSON supportent les objets imbriqués et les variables :
 
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
-
-```sh
-npx nx g @nx/angular:app demo
+```json
+"USER": {
+  "NAME": "Nom : {{ name }}",
+  "LANG": "Langue : {{ lang }}"
+}
 ```
 
-To generate a new library, use:
-
-```sh
-npx nx g @nx/angular:lib mylib
+```html
+<p>{{ t('USER.NAME', { name: user.name }) }}</p>
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+### Pipe `transloco`
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Pour les cas simples où la directive n'est pas nécessaire :
 
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
+```html
+<p>{{ 'PIPE' | transloco }}</p>
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+---
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Messages ICU (pluralisation et conditions)
 
-### Step 2
+Transloco supporte le format [ICU](https://unicode-org.github.io/icu/userguide/format_parse/messages/) via le plugin `@jsverse/transloco-messageformat` (`provideTranslocoMessageformat()`). Cela permet d'exprimer des règles de pluralisation directement dans les fichiers JSON :
 
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
+```json
+"COUNT": "{count, plural, =0 {aucun élément} one {# élément} other {# éléments}}"
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```html
+<p>{{ t('COUNT', { count: form.count().value() }) }}</p>
+```
 
-## Install Nx Console
+Le format ICU gère automatiquement les règles grammaticales de chaque langue — la règle de pluralisation diffère entre `fr.json` et `en.json`.
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+---
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Préchargement des langues
 
-## Useful links
+### Préchargement statique
 
-Learn more:
+Via `@jsverse/transloco-preload-langs`, on peut précharger des langues dès le démarrage (ne concerne que les fichiers globaux de `public/i18n/`) :
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```ts
+provideTranslocoPreloadLangs(['en', 'fr'])
+```
 
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### Détection de la langue du navigateur
+
+Un `provideAppInitializer` personnalisé (`providePreloadUserLang`) lit `navigator.language` au démarrage et définit la langue active si elle fait partie des langues disponibles :
+
+```ts
+const lang = navigator.language.split('-')[0]; // ex: 'fr-FR' → 'fr'
+if (availableLangs.includes(lang)) {
+  translocoService.setActiveLang(lang);
+}
+```
+
+---
+
+## Changement de langue programmatique
+
+`TranslocoService` expose deux outils principaux :
+
+- `setActiveLang(lang)` — change la langue active, déclenche un re-render global
+- `langChanges$` — observable qui émet à chaque changement de langue
+
+**Exemple — changement via un select dans le template :**
+
+```ts
+selectLang(event: Event): void {
+  this.translocoService.setActiveLang(event.target.value);
+}
+```
+
+**Exemple — changement déclenché par la connexion d'un utilisateur** (dans `UserService`) :
+
+```ts
+private _changeLang = effect(() => {
+  const user = this.user();
+  if (!user) return;
+  this.translocoService.setActiveLang(user.lang);
+});
+```
+
+---
+
+## Formatage localisé des nombres, dates et devises
+
+Transloco ne gère pas nativement le formatage des nombres ou des dates. Ce POC implémente des pipes Angular personnalisées (`pure: false` pour réagir aux changements de langue) s'appuyant sur `TranslocoService.getActiveLang()` et les APIs natives `Intl` et [Luxon](https://moment.github.io/luxon/) :
+
+| Pipe | Usage | Technologie |
+|---|---|---|
+| `numberI18n` | Formatage de nombre | `Intl.NumberFormat` |
+| `percentI18n` | Formatage de pourcentage | `Intl.NumberFormat` |
+| `currencyI18n` | Formatage monétaire | `Intl.NumberFormat` |
+| `luxonDate` | Formatage de date | Luxon `.setLocale().toLocaleString()` |
+
+```html
+<p>{{ number | numberI18n }}</p>
+<p>{{ percent | percentI18n }}</p>
+<p>{{ currency | currencyI18n }}</p>
+<p>{{ currentDate | luxonDate }}</p>
+```
+
+Ces pipes héritent optionnellement de `TranslocoReactivePipe`, une classe abstraite qui s'abonne à `langChanges$` et déclenche la détection de changements (`ChangeDetectorRef.markForCheck()`).
+
+Le service `I18nNumberService` expose les mêmes formateurs pour usage programmatique (hors template).
